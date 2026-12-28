@@ -6927,7 +6927,7 @@ app.get("/", (req, res) => {
 
 app.get("/api/engines", (req, res) => {
   res.json({
-    version: "1.21.1",
+    version: "1.21.2",
     count: Object.keys(OBF_MODES).length,
     engines: Object.values(OBF_MODES).map((m) => ({ id: m.id, name: m.name, desc: m.desc })),
   });
@@ -6937,7 +6937,7 @@ app.get("/api/status", (req, res) => {
   try {
     const db = readDB();
     res.json({
-      version: "1.21.1",
+      version: "1.21.2",
       ts: new Date().toISOString(),
       uptime_seconds: Math.floor(process.uptime()),
       scripts: db.length,
@@ -6954,6 +6954,15 @@ app.get("/api/status", (req, res) => {
 app.get("/updates", (req, res) => {
   const releases = [
     {
+      version: "1.21.2",
+      label: "NEW COMMAND SET",
+      items: [
+        "The bot is down to 8 commands: whitelist, keydrop, masswhitelist, masskeygen, blacklist, setbuyerrole, whitelistchannel and setpanel.",
+        "/setpanel is simpler: no script picker, and the confirmation is just \"Panel set\".",
+        "Panels got a fresh layout: blue instead of gold, a cleaner instruction list, buttons regrouped, no \"Sent by\" footer.",
+      ],
+    },
+    {
       version: "1.21.1",
       label: "NEW NAME · NO LOGO",
       items: [
@@ -6962,7 +6971,7 @@ app.get("/updates", (req, res) => {
       ],
     },
     {
-      version: "1.21.1",
+      version: "1.21.0",
       label: "PANEL CLEANUP",
       items: [
         "Deleted panels are actually gone now: deleting a script (from the bot or the website) or unticking its servers on the website clears every panel entry, so /keydrop, /whitelist and the other commands stop offering it right away.",
@@ -7177,7 +7186,7 @@ app.get("/updates", (req, res) => {
   <section class="page-head">
     <div class="badge free" style="margin-bottom:14px">LONER WL · RELEASE NOTES</div>
     <h1>LONER WL <em>updates</em></h1>
-    <p>Release highlights for LONER WL 1.21.0 and 1.20.0.</p>
+    <p>Release highlights for LONER WL 1.21.2 and 1.21.1.</p>
   </section>
   <section style="padding:22px 0 72px">
     ${releases.map((release, index) => `
