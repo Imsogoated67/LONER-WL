@@ -6968,7 +6968,7 @@ app.get("/updates", (req, res) => {
       ],
     },
     {
-      version: "1.21.0",
+      version: "1.20.0",
       label: "BLUE GLASS UI",
       items: [
         "A completely new design across every page: near-black background, glass panels with glowing blue borders, and electric-blue gradient buttons.",
@@ -6989,6 +6989,7 @@ app.get("/updates", (req, res) => {
       ],
     },
     {
+      version: "1.17.0",
       label: "FAST SCRIPT UPLOADS",
       items: [
         "Big script uploads register instantly: the script appears in your list the moment the upload starts, with an Uploading badge until the bytes land.",
@@ -7173,7 +7174,7 @@ app.get("/updates", (req, res) => {
   <section class="page-head">
     <div class="badge free" style="margin-bottom:14px">LUARMOR · RELEASE NOTES</div>
     <h1>LUARMOR <em>updates</em></h1>
-    <p>Release highlights for LUARMOR 1.7.0 and 1.6.0.</p>
+    <p>Release highlights for LUARMOR 1.21.0 and 1.20.0.</p>
   </section>
   <section style="padding:22px 0 72px">
     ${releases.map((release, index) => `
