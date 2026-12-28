@@ -3236,7 +3236,7 @@ ${sharedLoader}
           const title = interaction.options.getString("title");
           const daddy = isOwnerId(interaction.user.id) ? "daddy " : "";
           const ownedScripts = await getScriptsByOwner(interaction.user.id, { bypassCache: true });
-          if (ownedScripts.length === 0) return interaction.editReply({ content: "❌ You don't have any scripts yet." }).catch(() => {});
+          if (ownedScripts.length === 0) return interaction.editReply({ content: "u have no projects" }).catch(() => {});
           const myScripts = ownedScripts.filter(sc => scriptAllowedInGuild(sc, interaction.guildId));
           if (myScripts.length === 0) {
             return interaction.editReply({ content: "❌ None of your scripts are available for this server. If you restricted a script in **Panel servers**, add this server or clear the server selections." }).catch(() => {});
