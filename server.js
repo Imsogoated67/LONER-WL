@@ -5410,6 +5410,19 @@ app.put("/api/scripts/:id/servers", requireAuth, requireCsrf, async (req, res) =
   const kept = (Array.isArray(script.panelGuildIds) ? script.panelGuildIds : []).map(String).filter((id) => !allowedIds.has(id));
   script.panelGuildIds = [...new Set([...kept, ...requested])].slice(0, 100);
   script.updatedAt = new Date().toISOString();
+  // Unticking a server removes that server's panel for this script: clear the bot's
+  // panel entry too, so /keydrop, /whitelist and the rest stop offering it there.
+  const removedGuildIds = [...allowedIds].filter((id) => !requested.includes(id));
+  if (removedGuildIds.length) {
+    try {
+      const botConfig = JSON.parse(JSON.stringify(readBotConfig()));
+      let clearedPanels = 0;
+      for (const removedGid of removedGuildIds) clearedPanels += purgeBotConfigPanelsForScript(botConfig, script.id);
+      if (clearedPanels) await writeJSONChecked(BOT_CONFIG_FILE, botConfig);
+    } catch (e) {
+      console.error("❌ Panel cleanup after server untick failed:", e.message);
+    }
+  }
   try {
     await writeJSONChecked(DB_FILE, db);
   } catch (e) {
@@ -5452,6 +5465,13 @@ app.delete("/api/scripts/:id", requireAuth, async (req, res) => {
     console.error("❌ Script deletion persistence failed:", e.message);
     return res.status(503).json({ error: "Script deletion could not be durably completed. Please retry." });
   }
+  try {
+    const botConfig = JSON.parse(JSON.stringify(readBotConfig()));
+    const clearedPanels = purgeBotConfigPanelsForScript(botConfig, script.id);
+    if (clearedPanels) await writeJSONChecked(BOT_CONFIG_FILE, botConfig);
+  } catch (e) {
+    console.error("❌ Panel cleanup after script deletion failed:", e.message);
+  }
   res.json({ success: true });
 });
 
@@ -5475,14 +5495,45 @@ app.delete("/api/scripts/internal/:id", requireInternalSecret, async (req, res) 
     console.error("❌ Internal script deletion persistence failed:", e.message);
     return res.status(503).json({ error: "Script deletion could not be durably completed. Please retry." });
   }
+  try {
+    const botConfig = JSON.parse(JSON.stringify(readBotConfig()));
+    const clearedPanels = purgeBotConfigPanelsForScript(botConfig, script.id);
+    if (clearedPanels) await writeJSONChecked(BOT_CONFIG_FILE, botConfig);
+  } catch (e) {
+    console.error("❌ Panel cleanup after script deletion failed:", e.message);
+  }
   res.json({ success: true, name: script.name });
 });
 
 // ==================== PANEL LIMIT CHECK ====================
+// Purge every panel entry (per-guild map + legacy single-panel fields) that points at a
+// script. Optional ownerId restricts the purge to panels owned by that user.
+function purgeBotConfigPanelsForScript(botConfig, scriptId, ownerId = null) {
+  let cleared = 0;
+  const sid = String(scriptId);
+  const oid = ownerId != null ? String(ownerId) : null;
+  for (const guildId of Object.keys(botConfig)) {
+    const g = botConfig[guildId];
+    if (!g) continue;
+    if (g.panels && typeof g.panels === "object" && g.panels[sid] && (!oid || String(g.panels[sid].ownerId) === oid)) {
+      delete g.panels[sid];
+      cleared++;
+    }
+    if (String(g.panelScriptId || "") === sid && (!oid || String(g.panelOwnerId) === oid)) {
+      delete g.panelScriptId;
+      delete g.panelOwnerId;
+      delete g.panelChannelId;
+      cleared++;
+    }
+  }
+  return cleared;
+}
+
 app.get("/api/panels/count", requireInternalSecret, (req, res) => {
   const ownerId = req.query.ownerId;
   if (!ownerId) return res.status(400).json({ error: "ownerId required" });
   const botConfig = readBotConfig();
+  const liveScripts = new Set(readDB().map((sc) => String(sc.id)));
   let count = 0;
   const seen = new Set();
   for (const guildId of Object.keys(botConfig)) {
@@ -5491,12 +5542,12 @@ app.get("/api/panels/count", requireInternalSecret, (req, res) => {
     if (g.panels && typeof g.panels === "object") {
       for (const sid of Object.keys(g.panels)) {
         const p = g.panels[sid];
-        if (p && String(p.ownerId) === String(ownerId) && !seen.has(sid)) {
+        if (p && liveScripts.has(String(sid)) && String(p.ownerId) === String(ownerId) && !seen.has(sid)) {
           seen.add(sid);
           count++;
         }
       }
-    } else if (g.panelScriptId && String(g.panelOwnerId) === String(ownerId) && !seen.has(g.panelScriptId)) {
+    } else if (g.panelScriptId && liveScripts.has(String(g.panelScriptId)) && String(g.panelOwnerId) === String(ownerId) && !seen.has(g.panelScriptId)) {
       seen.add(g.panelScriptId);
       count++;
     }
@@ -6881,7 +6932,7 @@ app.get("/", (req, res) => {
 
 app.get("/api/engines", (req, res) => {
   res.json({
-    version: "1.20.0",
+    version: "1.21.0",
     count: Object.keys(OBF_MODES).length,
     engines: Object.values(OBF_MODES).map((m) => ({ id: m.id, name: m.name, desc: m.desc })),
   });
@@ -6891,7 +6942,7 @@ app.get("/api/status", (req, res) => {
   try {
     const db = readDB();
     res.json({
-      version: "1.20.0",
+      version: "1.21.0",
       ts: new Date().toISOString(),
       uptime_seconds: Math.floor(process.uptime()),
       scripts: db.length,
@@ -6908,7 +6959,16 @@ app.get("/api/status", (req, res) => {
 app.get("/updates", (req, res) => {
   const releases = [
     {
-      version: "1.20.0",
+      version: "1.21.0",
+      label: "PANEL CLEANUP",
+      items: [
+        "Deleted panels are actually gone now: deleting a script (from the bot or the website) or unticking its servers on the website clears every panel entry, so /keydrop, /whitelist and the other commands stop offering it right away.",
+        "New /deletepanel command: pick one of this server's panels and it is removed from every command list, and the panel message is deleted with it when the bot knows where it is.",
+        "Panel slots from deleted scripts are counted correctly again, so removed panels no longer eat your panel limit.",
+      ],
+    },
+    {
+      version: "1.21.0",
       label: "BLUE GLASS UI",
       items: [
         "A completely new design across every page: near-black background, glass panels with glowing blue borders, and electric-blue gradient buttons.",

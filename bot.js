@@ -602,7 +602,10 @@ async function getPanelScriptsForGuild(guild) {
     const channel = await guild.channels.fetch(String(panel.channelId)).catch(() => null);
     if (!channel || String(channel.guild?.id) !== String(guild.id)) continue;
     const script = await fetchScriptById(scriptId);
-    if (script) results.push({ script, panel, channel });
+    if (!script) continue;
+    if (script.enabled === false) continue;
+    if (!scriptAllowedInGuild(script, String(guild.id))) continue;
+    results.push({ script, panel, channel });
   }
   return results.sort((a, b) => String(a.script.name || "").localeCompare(String(b.script.name || "")));
 }
@@ -645,7 +648,7 @@ function scriptHasPanel(scriptId) {
 }
 
 /** Save / update a panel for a script in a guild */
-async function savePanel(guildId, scriptId, channelId, ownerId) {
+async function savePanel(guildId, scriptId, channelId, ownerId, messageId = null) {
   const previous = readConfig();
   const cfg = JSON.parse(JSON.stringify(previous));
   if (!cfg[guildId]) cfg[guildId] = {};
@@ -653,6 +656,7 @@ async function savePanel(guildId, scriptId, channelId, ownerId) {
   cfg[guildId].panels[scriptId] = {
     channelId: String(channelId),
     ownerId: String(ownerId),
+    ...(messageId ? { messageId: String(messageId) } : {}),
     updatedAt: new Date().toISOString()
   };
   // Keep legacy fields in sync with the latest panel (backwards compatible)
@@ -1429,6 +1433,9 @@ const commands = [
     .setDescription("Set up a script panel with usage instructions")
     .addStringOption(o => o.setName("title").setDescription("Panel title").setRequired(true)),
   new SlashCommandBuilder()
+    .setName("deletepanel")
+    .setDescription("Delete one of this server's script panels"),
+  new SlashCommandBuilder()
     .setName("whitelistchannel")
     .setDescription("Set the channel used for whitelist messages")
     .addChannelOption(o => o.setName("channel").setDescription("Channel to use").addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement).setRequired(true)),
@@ -1608,7 +1615,7 @@ async function sendPanelEmbed(channel, title, scriptId, scriptName, ownerId, gui
 
   const panelMessage = await channel.send({ embeds: [embed], components: [row1, row2, row3] });
   try {
-    await savePanel(guildId, scriptId, channel.id, ownerId);
+    await savePanel(guildId, scriptId, channel.id, ownerId, panelMessage.id);
   } catch (err) {
     await panelMessage.delete().catch(() => {});
     throw err;
@@ -2187,6 +2194,54 @@ ${loader.code}
         } catch (err) {
           console.error(`❌ deletescript failed: ${describeAxiosError(err)}`);
           return interaction.editReply({ content: "❌ Failed to delete script." }).catch(() => {});
+        }
+      }
+
+      if (interaction.customId === "deletepanel_select") {
+        await interaction.deferReply({ ephemeral: true }).catch(() => {});
+        try {
+          const scriptId = String(interaction.values[0]);
+          const entries = await getPanelScriptsForGuild(interaction.guild);
+          const entry = entries.find((e) => String(e.script.id) === scriptId);
+          if (!entry) {
+            return interaction.editReply({ content: "❌ That panel is already gone." }).catch(() => {});
+          }
+          const isAdmin = hasPermission(interaction.member, interaction.guildId);
+          if (!isAdmin && String(entry.panel?.ownerId) !== String(interaction.user.id)) {
+            return interaction.editReply({ content: "❌ You can only delete your own panels." }).catch(() => {});
+          }
+          const cfg = JSON.parse(JSON.stringify(readConfig()));
+          const g = cfg[String(interaction.guildId)];
+          let removedMessage = false;
+          if (g) {
+            const panelEntry = g.panels ? g.panels[scriptId] : null;
+            if (panelEntry) {
+              if (panelEntry.messageId) {
+                try {
+                  const ch = await interaction.guild.channels.fetch(String(entry.panel.channelId)).catch(() => null);
+                  if (ch && typeof ch.messages?.fetch === "function") {
+                    const msg = await ch.messages.fetch(String(panelEntry.messageId)).catch(() => null);
+                    if (msg) { await msg.delete().catch(() => {}); removedMessage = true; }
+                  }
+                } catch {}
+              }
+              delete g.panels[scriptId];
+            }
+            if (String(g.panelScriptId || "") === scriptId) {
+              delete g.panelScriptId;
+              delete g.panelOwnerId;
+              delete g.panelChannelId;
+            }
+          }
+          const saved = await writeConfig(cfg);
+          if (!saved) throw new Error("panel config could not be persisted");
+          clearCache(interaction.user.id);
+          return interaction.editReply({
+            content: `✅ Deleted the **${entry.script.name}** panel from this server.${removedMessage ? " The panel message was removed too." : ""}`
+          }).catch(() => {});
+        } catch (err) {
+          console.error("❌ deletepanel failed:", err?.message || err);
+          return interaction.editReply({ content: "❌ Failed to delete the panel." }).catch(() => {});
         }
       }
 
@@ -3263,6 +3318,26 @@ ${sharedLoader}
           }).catch(() => {});
         } catch {
           return interaction.editReply({ content: "❌ Failed to create panel." }).catch(() => {});
+        }
+      }
+
+      if (commandName === "deletepanel") {
+        await interaction.deferReply({ ephemeral: true }).catch(() => {});
+        try {
+          const entries = await getPanelScriptsForGuild(interaction.guild);
+          const isAdmin = hasPermission(interaction.member, interaction.guildId);
+          const mine = entries.filter((e) => isAdmin || String(e.panel?.ownerId) === String(interaction.user.id));
+          if (mine.length === 0) {
+            return interaction.editReply({ content: "❌ This server has no script panels you can delete." }).catch(() => {});
+          }
+          const select = new StringSelectMenuBuilder()
+            .setCustomId("deletepanel_select").setPlaceholder("Select the panel to delete...").addOptions(scriptSelectOptions(mine.map((e) => e.script)));
+          return interaction.editReply({
+            content: "Select the panel to delete. It disappears from /keydrop, /whitelist and every other command in this server:",
+            components: [new ActionRowBuilder().addComponents(select)]
+          }).catch(() => {});
+        } catch {
+          return interaction.editReply({ content: "❌ Failed to load panels." }).catch(() => {});
         }
       }
 
