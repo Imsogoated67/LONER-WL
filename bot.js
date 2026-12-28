@@ -1421,69 +1421,16 @@ const commands = [
     .addStringOption(o => o.setName("ids").setDescription("Discord IDs or @mentions, separated by spaces or commas (max 25)").setRequired(true))
     .addIntegerOption(o => o.setName("days").setDescription("Duration in days (0=lifetime)").setMinValue(0).setMaxValue(3650).setRequired(true)),
   new SlashCommandBuilder()
-    .setName("projects")
-    .setDescription("List every project with its panel, whitelist count and free-mode state"),
-  new SlashCommandBuilder()
-    .setName("resethwid")
-    .setDescription("Reset HWID for a user or an entire role (server owner / admin only)")
-    .addUserOption(o => o.setName("user").setDescription("User whose HWID should be reset").setRequired(false))
-    .addRoleOption(o => o.setName("role").setDescription("Role whose members' HWIDs should be reset").setRequired(false)),
-  new SlashCommandBuilder()
     .setName("setpanel")
     .setDescription("Set up a script panel with usage instructions")
     .addStringOption(o => o.setName("title").setDescription("Panel title").setRequired(true)),
   new SlashCommandBuilder()
-    .setName("deletepanel")
-    .setDescription("Delete one of this server's script panels"),
-  new SlashCommandBuilder()
     .setName("whitelistchannel")
     .setDescription("Set the channel used for whitelist messages")
     .addChannelOption(o => o.setName("channel").setDescription("Channel to use").addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement).setRequired(true)),
-  new SlashCommandBuilder()
-    .setName("genloginkey")
-    .setDescription("Generate 32-digit login keys (owners only)")
-    .addIntegerOption(o => o.setName("amount").setDescription("Number of login keys (1-50, default 1)").setMinValue(1).setMaxValue(50).setRequired(false))
-    .addIntegerOption(o => o.setName("days").setDescription("Validity in days (0 = lifetime; default 0)").setMinValue(0).setMaxValue(3650).setRequired(false)),
-    new SlashCommandBuilder().setName("login").setDescription("Log in with your 32-digit key")
-      .addStringOption(o => o.setName("key").setDescription("Your 32-digit key").setRequired(true)),
-    new SlashCommandBuilder().setName("logout").setDescription("Log out and lock management commands again"),
-    new SlashCommandBuilder().setName("account").setDescription("Show your login status, plan and expiry"),
-    new SlashCommandBuilder().setName("unwhitelist").setDescription("Remove whitelist access")
-      .addUserOption(o => o.setName("user").setDescription("User to unwhitelist").setRequired(false))
-      .addRoleOption(o => o.setName("role").setDescription("Role to unwhitelist").setRequired(false)),
-    new SlashCommandBuilder().setName("unblacklist").setDescription("Remove a blacklist entry")
-      .addUserOption(o => o.setName("user").setDescription("User to unblacklist").setRequired(true)),
-    new SlashCommandBuilder().setName("massblacklist").setDescription("Blacklist several users at once")
-      .addStringOption(o => o.setName("ids").setDescription("Discord IDs or @mentions, separated by spaces or commas (max 25)").setRequired(true))
-      .addStringOption(o => o.setName("reason").setDescription("Reason").setRequired(false)),
-    new SlashCommandBuilder().setName("keygen").setDescription("Generate script access keys")
-      .addIntegerOption(o => o.setName("amount").setDescription("Number of keys (1-50, default 1)").setMinValue(1).setMaxValue(50).setRequired(false))
-      .addIntegerOption(o => o.setName("days").setDescription("Validity in days (0 = lifetime; default 0)").setMinValue(0).setMaxValue(3650).setRequired(false)),
-    new SlashCommandBuilder().setName("redeem").setDescription("Redeem a script access key")
-      .addStringOption(o => o.setName("key").setDescription("The key to redeem").setRequired(true)),
-    new SlashCommandBuilder().setName("deletekey").setDescription("Delete a script access key (staff)")
-      .addStringOption(o => o.setName("key").setDescription("The key to delete").setRequired(true)),
-    new SlashCommandBuilder().setName("extendkey").setDescription("Extend a key's expiry (staff)")
-      .addStringOption(o => o.setName("key").setDescription("The key to extend").setRequired(true))
-      .addIntegerOption(o => o.setName("days").setDescription("Days to add (1-3650)").setMinValue(1).setMaxValue(3650).setRequired(true)),
-    new SlashCommandBuilder().setName("compensate").setDescription("Give a user a fresh script key (staff)")
-      .addUserOption(o => o.setName("user").setDescription("User to compensate").setRequired(true))
-      .addIntegerOption(o => o.setName("days").setDescription("Validity in days (0 = lifetime; default 0)").setMinValue(0).setMaxValue(3650).setRequired(false)),
-    new SlashCommandBuilder().setName("force-hwidreset").setDescription("Force-reset a user's HWID (staff)")
-      .addUserOption(o => o.setName("user").setDescription("User whose HWID should be reset").setRequired(true)),
-    new SlashCommandBuilder().setName("selectproject").setDescription("Pick your active project (script)"),
-    new SlashCommandBuilder().setName("userinfo").setDescription("Show a user's access status")
-      .addUserOption(o => o.setName("user").setDescription("User to inspect (default: you)").setRequired(false)),
-    new SlashCommandBuilder().setName("keystatus").setDescription("Look up a key's status")
-      .addStringOption(o => o.setName("key").setDescription("The key to look up").setRequired(true)),
-    new SlashCommandBuilder().setName("stats").setDescription("Site and bot statistics"),
-    new SlashCommandBuilder().setName("logs").setDescription("Show recent moderation log entries (staff)"),
-    new SlashCommandBuilder().setName("setmanagerrole").setDescription("Set the manager role for this server")
-      .addRoleOption(o => o.setName("role").setDescription("Role that can manage whitelists and keys").setRequired(true)),
-    new SlashCommandBuilder().setName("setbuyerrole").setDescription("Set the buyer role for a script here")
+  new SlashCommandBuilder().setName("setbuyerrole").setDescription("Set the buyer role for a script here")
       .addRoleOption(o => o.setName("role").setDescription("Role given to buyers").setRequired(true)),
-    new SlashCommandBuilder().setName("setup").setDescription("Setup overview for this server"),
-].map(c => c.toJSON()).concat(extras.commands);
+].map(c => c.toJSON());
 
 
 // ==================== ATTACH HANDLERS TO A CLIENT ====================
@@ -1587,33 +1534,29 @@ function panelDescription(scriptName) {
 }
 
 async function sendPanelEmbed(channel, title, scriptId, scriptName, ownerId, guildId) {
-  // Footer: "Sent by username#discriminator" with the sender's avatar, plus a timestamp.
-  const sender = await channel.client.users.fetch(ownerId).catch(() => null);
-  const senderTag = sender ? `${sender.username}#${sender.discriminator ?? "0"}` : String(ownerId);
-
   const embed = new EmbedBuilder()
     .setTitle(title)
-    .setDescription(panelDescription(scriptName))
-    .setColor(0xD39834)
-    .setFooter({
-      text: `Sent by ${senderTag}`,
-      ...(sender ? { iconURL: sender.displayAvatarURL({ size: 64 }) } : {})
-    })
-    .setTimestamp();
+    .setColor(0x2563eb)
+    .setDescription(
+      `**${scriptName}** is protected with LONER WL.\n\n` +
+      `🔑 **Redeem Key** — already have a key? Claim it here.\n` +
+      `📜 **Get Script** — no key yet? Grab the script.\n` +
+      `👤 **Get Role** — pick up your buyer role.\n` +
+      `⚙️ **Reset HWID** — switched device? Reset it here.\n` +
+      `📊 **Get Stats** — live stats for the script.`
+    );
 
   const row1 = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId("redeem_key").setLabel("Redeem Key").setEmoji("🔑").setStyle(ButtonStyle.Success),
-    new ButtonBuilder().setCustomId(`get_script:${ownerId}:${scriptId}`).setLabel("📜 Get Script").setStyle(ButtonStyle.Primary)
+    new ButtonBuilder().setCustomId(`get_script:${ownerId}:${scriptId}`).setLabel("Get Script").setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId(`get_role:${scriptId}`).setLabel("Get Role").setEmoji("👤").setStyle(ButtonStyle.Primary)
   );
   const row2 = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId(`get_role:${scriptId}`).setLabel("Get Role").setEmoji("👤").setStyle(ButtonStyle.Primary),
-    new ButtonBuilder().setCustomId(`reset_hwid:${scriptId}`).setLabel("Reset HWID").setEmoji("⚙️").setStyle(ButtonStyle.Secondary)
-  );
-  const row3 = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId(`get_stats:${scriptId}`).setLabel("Get Stats").setEmoji("📊").setStyle(ButtonStyle.Secondary)
+    new ButtonBuilder().setCustomId(`reset_hwid:${scriptId}`).setLabel("Reset HWID").setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId(`get_stats:${scriptId}`).setLabel("Get Stats").setStyle(ButtonStyle.Secondary)
   );
 
-  const panelMessage = await channel.send({ embeds: [embed], components: [row1, row2, row3] });
+  const panelMessage = await channel.send({ embeds: [embed], components: [row1, row2] });
   try {
     await savePanel(guildId, scriptId, channel.id, ownerId, panelMessage.id);
   } catch (err) {
@@ -3291,6 +3234,7 @@ ${sharedLoader}
 
         try {
           const title = interaction.options.getString("title");
+          const daddy = isOwnerId(interaction.user.id) ? "daddy " : "";
           const ownedScripts = await getScriptsByOwner(interaction.user.id, { bypassCache: true });
           if (ownedScripts.length === 0) return interaction.editReply({ content: "❌ You don't have any scripts yet." }).catch(() => {});
           const myScripts = ownedScripts.filter(sc => scriptAllowedInGuild(sc, interaction.guildId));
@@ -3298,24 +3242,8 @@ ${sharedLoader}
             return interaction.editReply({ content: "❌ None of your scripts are available for this server. If you restricted a script in **Panel servers**, add this server or clear the server selections." }).catch(() => {});
           }
 
-          if (myScripts.length === 1) {
-            await sendPanelEmbed(interaction.channel, title, myScripts[0].id, myScripts[0].name, interaction.user.id, interaction.guildId);
-            const used0 = limitInfo.replacing ? limitInfo.count : Math.min(limitInfo.count + 1, limitInfo.max);
-            return interaction.editReply({
-              content: `✅ Panel ${limitInfo.replacing ? "updated" : "created"} with script: **${myScripts[0].name}**!\nPanel usage: **${used0}/${limitInfo.max}**`
-            }).catch(() => {});
-          }
-
-          panelTempData.set(interaction.user.id, { title });
-          setTimeout(() => panelTempData.delete(interaction.user.id), 5 * 60 * 1000);
-
-          const select = new StringSelectMenuBuilder()
-            .setCustomId("setpanel_select").setPlaceholder("Select a script for this panel...").addOptions(scriptSelectOptions(myScripts));
-
-          return interaction.editReply({
-            content: `Select which script you want to use for this panel:\n_Panel usage: **${limitInfo.count}/${limitInfo.max}**_`,
-            components: [new ActionRowBuilder().addComponents(select)]
-          }).catch(() => {});
+          await sendPanelEmbed(interaction.channel, title, myScripts[0].id, myScripts[0].name, interaction.user.id, interaction.guildId);
+          return interaction.editReply({ content: `${daddy}Panel set` }).catch(() => {});
         } catch {
           return interaction.editReply({ content: "❌ Failed to create panel." }).catch(() => {});
         }
