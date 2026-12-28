@@ -85,7 +85,7 @@ console.log(`🚀 Multi-bot mode: ${BOTS.length} bot(s) akan dijalankan`);
 const OWNER_IDS = new Set(String(process.env.OWNER_IDS || process.env.OWNER_ID || "").split(",").map(id => id.trim()).filter(Boolean));
 function isOwnerId(id) { return OWNER_IDS.has(String(id)); }
 
-// Support-server gate: slash-command users must be in the LUARMOR Discord server (override with env).
+// Support-server gate: slash-command users must be in the LONER WL Discord server (override with env).
 const SUPPORT_GUILD_ID = process.env.REQUIRED_GUILD_ID || "";
 const SUPPORT_INVITE = process.env.REQUIRED_GUILD_INVITE || "https://discord.gg/P9wC9crXxU";
 async function isInSupportServer(client, userId) {
@@ -1675,7 +1675,7 @@ async function publishKeyDrop(interaction, { channel, keys, label, fileName, mes
   return interaction.editReply({ content: `✅ Key drop complete: **${sent}/${keys.length}** ${label} key(s) posted in <#${channel.id}>.` }).catch(() => {});
 }
 
-// Instant-invite helper: creates (and briefly caches) a one-click invite to the LUARMOR support server.
+// Instant-invite helper: creates (and briefly caches) a one-click invite to the LONER WL support server.
 const joinInviteCache = { url: "", createdAt: 0 };
 async function makeSupportInvite(client) {
   try {
@@ -1695,7 +1695,7 @@ async function makeSupportInvite(client) {
         .first();
     }
     if (!channel) return SUPPORT_INVITE;
-    const invite = await channel.createInvite({ maxAge: 86400, maxUses: 0, unique: true, reason: "LUARMOR join-server request" });
+    const invite = await channel.createInvite({ maxAge: 86400, maxUses: 0, unique: true, reason: "LONER WL join-server request" });
     joinInviteCache.url = invite.url;
     joinInviteCache.createdAt = Date.now();
     return invite.url;
@@ -2685,7 +2685,7 @@ ${sharedLoader}
           await persistKeys(keys);
           auditPush("keygen", `${amount} key(s) for ${owned.name}`, interaction);
           if (generated.length > 10) {
-            const file = new AttachmentBuilder(Buffer.from(generated.join("\n") + "\n", "utf8"), { name: `luarmor-${amount}-keys.txt` });
+            const file = new AttachmentBuilder(Buffer.from(generated.join("\n") + "\n", "utf8"), { name: `loner-wl-${amount}-keys.txt` });
             return interaction.editReply({ content: `✅ **${amount} key(s)** generated for **${owned.name}**. Your TXT file is attached below.`, files: [file] }).catch(() => {});
           }
           return interaction.editReply({ content: `✅ **${amount} key(s)** generated for **${owned.name}**:\n${generated.map(k => `\`${k}\``).join("\n")}` }).catch(() => {});
@@ -2848,9 +2848,9 @@ ${sharedLoader}
       const commandName = interaction.commandName;
       if (commandName === "joinserver") {
         const joinUrl = await makeSupportInvite(interaction.client);
-        const joinEmbed = new EmbedBuilder().setColor(0x9B59B6).setDescription("Instant invite to the **LUARMOR** Discord server (valid 24 hours):");
+        const joinEmbed = new EmbedBuilder().setColor(0x9B59B6).setDescription("Instant invite to the **LONER WL** Discord server (valid 24 hours):");
         const joinRow = new ActionRowBuilder().addComponents(
-          new ButtonBuilder().setLabel("Join the LUARMOR server").setStyle(ButtonStyle.Link).setURL(joinUrl)
+          new ButtonBuilder().setLabel("Join the LONER WL server").setStyle(ButtonStyle.Link).setURL(joinUrl)
         );
         return interaction.reply({ embeds: [joinEmbed], components: [joinRow], ephemeral: true }).catch(() => {});
       }
@@ -3061,7 +3061,7 @@ ${sharedLoader}
         }
         const lines = engines.map((e) => `\u2022 **${e.name}** (${e.id})`).join("\n");
         const extra = "\n\nRun /randomengine for a random pick with details. All engines are free in the Protection Lab on the website.";
-        return interaction.reply({ content: `**LUARMOR engines (${engines.length}) \u2014 all free:**\n${lines}${extra}`.slice(0, 1990), ephemeral: true }).catch(() => {});
+        return interaction.reply({ content: `**LONER WL engines (${engines.length}) \u2014 all free:**\n${lines}${extra}`.slice(0, 1990), ephemeral: true }).catch(() => {});
       }
 
       if (commandName === "randomengine") {
@@ -3132,7 +3132,7 @@ ${sharedLoader}
         const statusText = premium ? "✅ **You are Premium!**" : "🆓 You are currently on the Free plan.";
 
         const embed = new EmbedBuilder()
-          .setTitle("👑 LUARMOR — everything free")
+          .setTitle("👑 LONER WL — everything free")
           .setDescription(
             `${statusText}\n\n` +
             `**Everything is free now.**\n` +
@@ -3146,7 +3146,7 @@ ${sharedLoader}
             `No keys, no tickets, no paying anyone. Just use it.`
           )
 .setColor(0xFFD700)
-          .setFooter({ text: "LUARMOR ✦" })
+          .setFooter({ text: "LONER WL ✦" })
           .setTimestamp();
 
         const row = new ActionRowBuilder().addComponents(
@@ -4196,7 +4196,7 @@ ${sharedLoader}
           const allKeys = readKeys();
           const claimed = allKeys.filter(k => k.userId).length;
           const guildCount = interaction.client.guilds.cache.size;
-          return interaction.editReply({ content: `**Luarmor stats**\nScripts: **${d.scripts ?? "?"}**\nDevelopers: **${d.developers ?? "?"}**\nKeys on record: **${allKeys.length}** (${claimed} claimed)\nBot servers: **${guildCount}**\nVersion: **${d.version ?? "?"}**${d.uptime ? `\nSite uptime: ${d.uptime}` : ""}` }).catch(() => {});
+          return interaction.editReply({ content: `**Loner WL stats**\nScripts: **${d.scripts ?? "?"}**\nDevelopers: **${d.developers ?? "?"}**\nKeys on record: **${allKeys.length}** (${claimed} claimed)\nBot servers: **${guildCount}**\nVersion: **${d.version ?? "?"}**${d.uptime ? `\nSite uptime: ${d.uptime}` : ""}` }).catch(() => {});
         } catch (err) {
           console.error(`❌ stats failed: ${describeAxiosError(err)}`);
           return interaction.editReply({ content: "❌ Couldn't reach the site stats." }).catch(() => {});
@@ -4555,7 +4555,7 @@ ${sharedLoader}
               { name: "🔑 Key Count", value: String(userKeys.length), inline: true },
               { name: "🖥️ HWID", value: userKeys.some(k => k.hwid) ? "🔒 Bound" : "🔓 Not bound", inline: true }
             )
-            .setFooter({ text: "LUARMOR ✦" })
+            .setFooter({ text: "LONER WL ✦" })
             .setTimestamp();
 
           return interaction.editReply({ embeds: [embed] }).catch(() => {});
