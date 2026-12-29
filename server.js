@@ -2812,10 +2812,10 @@ function buildSecureLoader(plain, userKey, freeModeFlag, base, scriptId, doObfus
   // If no key was passed in the URL, resolve script_key at runtime (getgenv / _G)
   const useGlobalKey = !freeModeFlag && !uk;
 
-  // Optional trace: set LONER WL_DEBUG=true before the loader to print each step to the executor console (LABMOUR_DEBUG still works too)
+  // Optional trace: set LONERWL_DEBUG=true before the loader to print each step to the executor console (LABMOUR_DEBUG still works too)
   const dbgLua = `local _dbg=false
-pcall(function() if type(getgenv)=="function" and (getgenv().LONER WL_DEBUG or getgenv().LABMOUR_DEBUG) then _dbg=true end end)
-pcall(function() if type(_G)=="table" and (_G.LONER WL_DEBUG or _G.LABMOUR_DEBUG) then _dbg=true end end)
+pcall(function() if type(getgenv)=="function" and (getgenv().LONERWL_DEBUG or getgenv().LABMOUR_DEBUG) then _dbg=true end end)
+pcall(function() if type(_G)=="table" and (_G.LONERWL_DEBUG or _G.LABMOUR_DEBUG) then _dbg=true end end)
 local function dbg(m) if _dbg then pcall(warn,"[LONER WL] "..tostring(m)) end end
 dbg("loader started")
 `;
@@ -2851,7 +2851,7 @@ if type(uk) ~= "string" or #uk < 4 then
   end)
 end
 if type(uk) ~= "string" or #uk < 4 then
-  if lp then lp:Kick("VALUMOR | Set script_key before running the loader") end
+  if lp then lp:Kick("LONER WL | Set script_key before running the loader") end
   return
 end
 uk = string.lower((tostring(uk):gsub("^%s+", ""):gsub("%s+$", "")))`
@@ -2866,14 +2866,14 @@ dbg("key resolved (" .. tostring(#tostring(uk)) .. " chars)")`;
     return httpget(${JSON.stringify(base + "/api/hwid/check?scriptId=" + scriptId + "&key=")} .. uk .. ${JSON.stringify("&hwid=")} .. hwid)
   end)
   if not ok or type(body) ~= "string" or body == "" then
-    if lp then lp:Kick("VALUMOR | HWID Check Failed") end
+    if lp then lp:Kick("LONER WL | HWID Check Failed") end
     return
   end
   local data = nil
   pcall(function() data = HttpService:JSONDecode(body) end)
   if type(data) ~= "table" or not data.valid then
     local reason = (type(data) == "table" and data.reason) or "Invalid Key"
-    if lp then lp:Kick("VALUMOR | " .. tostring(reason)) end
+    if lp then lp:Kick("LONER WL | " .. tostring(reason)) end
     return
   end
 end`;
@@ -2937,7 +2937,7 @@ local function decrypt(enc)
 end
 local function run(src)
   local loader=loadstring or load
-  if type(loader)~="function" then if lp then lp:Kick("VALUMOR | No loadstring") end return end
+  if type(loader)~="function" then if lp then lp:Kick("LONER WL | No loadstring") end return end
   -- Best-effort anti-hook: real loadstring/load are C functions. A common
   -- generic script-dumper replaces them with a Lua wrapper that logs the
   -- source before calling through. If debug.getinfo is unavailable we skip
@@ -2946,15 +2946,15 @@ local function run(src)
   do
     local okDbg, info = pcall(function() return debug and debug.getinfo and debug.getinfo(loader) end)
     if okDbg and info and info.what ~= "C" then
-      if lp then lp:Kick("VALUMOR | Runtime Integrity Check Failed") end
+      if lp then lp:Kick("LONER WL | Runtime Integrity Check Failed") end
       return
     end
   end
   local fn,err=loader("-- HAHA GOT U 😂😂\\n"..src)
-  if not fn then warn("VALUMOR | compile:",err) if lp then lp:Kick("VALUMOR | Script compile error") end return end
+  if not fn then warn("LONER WL | compile:",err) if lp then lp:Kick("LONER WL | Script compile error") end return end
   dbg("running script")
   local ok,re=pcall(fn)
-  if not ok then warn("[VALUTMOUR] runtime:",re) else dbg("script finished") end
+  if not ok then warn("[LONER WL] runtime:",re) else dbg("script finished") end
 end`;
 
   // SMALL: inline — no extra HTTP (fixes download failed for normal scripts)
@@ -3020,17 +3020,15 @@ for i=1,parts do
         -- past end of payload (safe)
         body=""
         break
-      elseif #res>8 then
-        if res:sub(1,10)=="-- Kingmor" then lastErr="got bootstrap"
-        elseif #res<500 and res:find("Kick",1,true) then local fn=(loadstring or load)(res) if fn then pcall(fn) end return
-        else body=res break end
-      else lastErr="short:"..tostring(#res) end
+      elseif res:sub(1,10)=="-- Kingmor" then lastErr="got bootstrap"
+      elseif #res<500 and res:find("Kick",1,true) then local fn=(loadstring or load)(res) if fn then pcall(fn) end return
+      else body=res break end
     else lastErr=tostring(res) end
     nap(0.35*attempt)
   end
   if body==nil then
-    warn("[VALUTMOUR] part fail",i,lastErr)
-    if lp then lp:Kick("VALUMOR | Download failed part "..tostring(i)) end
+    warn("[LONER WL] part fail",i,lastErr)
+    if lp then lp:Kick("LONER WL | Download failed part "..tostring(i)) end
     return
   end
   if body=="" then
@@ -3038,7 +3036,7 @@ for i=1,parts do
   else
     local okd,dec=pcall(b64dec,body)
     if not okd or type(dec)~="string" or #dec==0 then
-      if lp then lp:Kick("VALUMOR | Decode failed part "..tostring(i)) end
+      if lp then lp:Kick("LONER WL | Decode failed part "..tostring(i)) end
       return
     end
     pieces[i]=dec
@@ -4883,10 +4881,10 @@ app.get("/select-bot", (req, res) => {
   } catch (e) {
     console.error("getBotCatalog failed:", e);
     catalog = [
-      { id: "1", name: "LONER WL", tag: "LONER WL#0001", avatar: "/luarmor-icon-192.png", invite: BOT_INVITE, clientId: BOT_1_CLIENT_ID, full: true },
-      { id: "2", name: "LONER WL Bot 2", tag: "LONER WL#0002", avatar: "/luarmor-icon-192.png", invite: BOT_INVITE_2, clientId: BOT_2_CLIENT_ID, full: !!BOT_2_CLIENT_ID },
-      { id: "3", name: "LONER WL Bot 3", tag: "LONER WL#0003", avatar: "/luarmor-icon-192.png", invite: BOT_INVITE_3, clientId: BOT_3_CLIENT_ID, full: !!BOT_3_CLIENT_ID },
-      { id: "4", name: "LONER WL Bot 4", tag: "LONER WL#0004", avatar: "/luarmor-icon-192.png", invite: BOT_INVITE_4, clientId: BOT_4_CLIENT_ID, full: !!BOT_4_CLIENT_ID },
+      { id: "1", name: "LONER WL", tag: "LONER WL#0001", avatar: BOT_1_AVATAR, invite: BOT_INVITE, clientId: BOT_1_CLIENT_ID, full: true },
+      { id: "2", name: "LONER WL Bot 2", tag: "LONER WL#0002", avatar: BOT_2_AVATAR, invite: BOT_INVITE_2, clientId: BOT_2_CLIENT_ID, full: !!BOT_2_CLIENT_ID },
+      { id: "3", name: "LONER WL Bot 3", tag: "LONER WL#0003", avatar: BOT_3_AVATAR, invite: BOT_INVITE_3, clientId: BOT_3_CLIENT_ID, full: !!BOT_3_CLIENT_ID },
+      { id: "4", name: "LONER WL Bot 4", tag: "LONER WL#0004", avatar: BOT_4_AVATAR, invite: BOT_INVITE_4, clientId: BOT_4_CLIENT_ID, full: !!BOT_4_CLIENT_ID },
     ];
   }
   const rows = catalog.map((b) => {
@@ -6331,7 +6329,7 @@ app.get("/api/loader/:id.lua", async (req, res) => {
     return `local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
 if LocalPlayer then
-    LocalPlayer:Kick("VALUMOR | ${reason}")
+    LocalPlayer:Kick("LONER WL | ${reason}")
 end
 return`;
   }
@@ -6396,14 +6394,14 @@ local _km_ok, _km_body = pcall(function()
   return game:HttpGet(_km_checkUrl)
 end)
 if not _km_ok or not _km_body then
-  if _km_lp then _km_lp:Kick("VALUMOR | HWID Check Failed") end
+  if _km_lp then _km_lp:Kick("LONER WL | HWID Check Failed") end
   return
 end
 local _km_data = nil
 pcall(function() _km_data = _km_HttpService:JSONDecode(_km_body) end)
 if not _km_data or not _km_data.valid then
   local reason = (type(_km_data) == "table" and _km_data.reason) or "Invalid Key"
-  if _km_lp then _km_lp:Kick("VALUMOR | " .. tostring(reason)) end
+  if _km_lp then _km_lp:Kick("LONER WL | " .. tostring(reason)) end
   return
 end`}
 local _km_parts = ${parts}
@@ -6414,7 +6412,7 @@ for _km_i = 1, _km_parts do
     return game:HttpGet(_km_url)
   end)
   if not _km_ok2 or type(_km_chunk) ~= "string" or #_km_chunk == 0 then
-    if _km_lp then _km_lp:Kick("VALUMOR | Failed to download script part " .. tostring(_km_i)) end
+    if _km_lp then _km_lp:Kick("LONER WL | Failed to download script part " .. tostring(_km_i)) end
     return
   end
   if string.sub(_km_chunk, 1, 10) == "-- Kingmor" and string.find(_km_chunk, "Kick", 1, true) then
@@ -6427,8 +6425,8 @@ end
 local _km_src = table.concat(_km_buf)
 local _km_fn, _km_err = loadstring(_km_src)
 if not _km_fn then
-  if _km_lp then _km_lp:Kick("VALUMOR | Script compile error") end
-  warn("[VALUTMOUR] compile error:", _km_err)
+  if _km_lp then _km_lp:Kick("LONER WL | Script compile error") end
+  warn("[LONER WL] compile error:", _km_err)
   return
 end
 _km_fn()`;
@@ -6462,14 +6460,14 @@ local _km_ok, _km_body = pcall(function()
   return game:HttpGet("${base}/api/hwid/check?scriptId=${scriptId}&key=" .. _km_key .. "&hwid=" .. _km_hwid)
 end)
 if not _km_ok or not _km_body then
-  if _km_lp then _km_lp:Kick("VALUMOR | HWID Check Failed") end
+  if _km_lp then _km_lp:Kick("LONER WL | HWID Check Failed") end
   return
 end
 local _km_data = nil
 pcall(function() _km_data = _km_HttpService:JSONDecode(_km_body) end)
 if not _km_data or not _km_data.valid then
   local reason = (type(_km_data) == "table" and _km_data.reason) or "Invalid Key"
-  if _km_lp then _km_lp:Kick("VALUMOR | " .. tostring(reason)) end
+  if _km_lp then _km_lp:Kick("LONER WL | " .. tostring(reason)) end
   return
 end
 
@@ -6523,7 +6521,7 @@ ${sourceCode}`;
     // script is small enough to obfuscate — a DIFFERENT, usually much longer
     // byte sequence than plainSource. Slicing the wrong buffer produced parts
     // that never matched what the client expected, so later parts ran out of
-    // data or decrypted to garbage → "[VALUTMOUR] Download failed part N".
+    // data or decrypted to garbage → "[LONER WL] Download failed part N".
     // Fix: rebuild the exact same payload here (obfuscateLua is now seeded
     // deterministically by scriptId, so it reproduces identical bytes) before
     // slicing, so every part — on every replica — slices the right buffer.
@@ -6927,7 +6925,7 @@ app.get("/", (req, res) => {
 
 app.get("/api/engines", (req, res) => {
   res.json({
-    version: "1.21.2",
+    version: "1.21.3",
     count: Object.keys(OBF_MODES).length,
     engines: Object.values(OBF_MODES).map((m) => ({ id: m.id, name: m.name, desc: m.desc })),
   });
@@ -6937,7 +6935,7 @@ app.get("/api/status", (req, res) => {
   try {
     const db = readDB();
     res.json({
-      version: "1.21.2",
+      version: "1.21.3",
       ts: new Date().toISOString(),
       uptime_seconds: Math.floor(process.uptime()),
       scripts: db.length,
@@ -6953,6 +6951,15 @@ app.get("/api/status", (req, res) => {
 
 app.get("/updates", (req, res) => {
   const releases = [
+    {
+      version: "1.21.3",
+      label: "EXECUTIONS FIXED",
+      items: [
+        "Protected scripts execute again: the rename left an invalid identifier inside the loader script, so nothing compiled in executors. Fixed and verified end to end.",
+        "Chunked delivery hardening: tiny final parts (a few bytes) no longer get stuck retrying and fail to download.",
+        "Kick messages now say LONER WL instead of VALUMOR.",
+      ],
+    },
     {
       version: "1.21.2",
       label: "NEW COMMAND SET",
@@ -7186,7 +7193,7 @@ app.get("/updates", (req, res) => {
   <section class="page-head">
     <div class="badge free" style="margin-bottom:14px">LONER WL · RELEASE NOTES</div>
     <h1>LONER WL <em>updates</em></h1>
-    <p>Release highlights for LONER WL 1.21.2 and 1.21.1.</p>
+    <p>Release highlights for LONER WL 1.21.3 and 1.21.2.</p>
   </section>
   <section style="padding:22px 0 72px">
     ${releases.map((release, index) => `
@@ -7380,7 +7387,7 @@ app.get("/profile", requireAuth, async (req, res) => {
       <div class="profile-key-list">${licenseCards || `<div class="profile-empty">No script license keys are assigned to this Discord account.</div>`}</div>
     </section>
   </main>`;
-  const script = `window.LONER WL_PROFILE_CSRF=${JSON.stringify(csrfToken)};var profileScript=document.createElement('script');profileScript.src='/profile.js';document.body.appendChild(profileScript);`;
+  const script = `window.LONERWL_PROFILE_CSRF=${JSON.stringify(csrfToken)};var profileScript=document.createElement('script');profileScript.src='/profile.js';document.body.appendChild(profileScript);`;
   res.set("Cache-Control", "no-store, private");
   res.send(page({ req, title: "LONER WL — Profile", active: "profile", body, script, workspace: true }));
 });
